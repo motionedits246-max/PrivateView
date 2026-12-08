@@ -96,7 +96,7 @@ async function retrieve(request, db) {
 async function api(request, env, url) {
   const method = request.method;
   const owner = request.headers.get('oai-authenticated-user-email') && request.headers.get('oai-authenticated-user-id');
-  if (url.pathname === '/api/session' && method === 'GET') return json({ signedIn: Boolean(owner) });
+  if (url.pathname === '/api/session' && method === 'GET') return json({ signedIn: Boolean(owner), ...env.ownerAuthPaths });
   if (method !== 'GET' && method !== 'HEAD' && request.headers.get('origin') !== url.origin) {
     return json({ error: 'This action must be taken from the Veil site.' }, 403);
   }

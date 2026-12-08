@@ -1,5 +1,7 @@
 dist/
 .sites/
+.env
+.env.*
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

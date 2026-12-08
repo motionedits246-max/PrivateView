@@ -134,7 +134,7 @@ form.noValidate = true;
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (signedIn === false) {
-    window.top.location.href = '/signin-with-chatgpt?return_to=%2F';
+    window.top.location.href = $('account').href;
     return;
   }
   if (signedIn !== true || $('create-button').disabled) return;
@@ -284,10 +284,12 @@ $('confirm-revoke').addEventListener('click', async (event) => {
 async function initialize() {
   const button = $('create-button');
   try {
-    ({ signedIn } = await (await request('/api/session')).json());
+    const session = await (await request('/api/session')).json();
+    signedIn = session.signedIn;
+    if (session.signInPath) $('account').href = session.signInPath;
     if (signedIn) {
       $('account-label').textContent = 'Sign out';
-      $('account').href = '/signout-with-chatgpt?return_to=%2F';
+      $('account').href = session.signOutPath || '/signout-with-chatgpt?return_to=%2F';
       await refreshLinks();
     } else {
       $('create-label').textContent = 'Sign in to create link';
