@@ -22,7 +22,7 @@ function page(title, description, form, status = 200) {
       'Cache-Control': 'no-store',
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'self'; script-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
-      'Referrer-Policy': 'no-referrer',
+      'Referrer-Policy': 'same-origin',
       'X-Frame-Options': 'DENY',
       'X-Robots-Tag': 'noindex, nofollow, noarchive'
     }
@@ -71,7 +71,7 @@ async function suppliedKey(request) {
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('key') || '';
 }
 
-export function railwayHandler({ db, origin, ownerKey }) {
+export function railwayHandler({ db, ownerKey }) {
   const { sqlite } = db;
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS owner_sessions (
@@ -89,7 +89,7 @@ export function railwayHandler({ db, origin, ownerKey }) {
   const health = sqlite.prepare('SELECT id FROM private_images LIMIT 1');
 
   return async function handle(request) {
-    const { pathname } = new URL(request.url);
+    const { origin, pathname } = new URL(request.url);
     const method = request.method;
     if (pathname === '/healthz' && method === 'GET') {
       health.get();
@@ -101,7 +101,10 @@ export function railwayHandler({ db, origin, ownerKey }) {
     if (pathname === authPaths.signInPath || pathname === authPaths.signOutPath) {
       if (method === 'GET') return pathname === authPaths.signInPath ? signIn() : signOut();
       if (method !== 'POST') return text('Method not allowed', 405);
-      if (request.headers.get('origin') !== origin) return text('Request origin rejected', 403);
+      if (request.headers.get('origin') !== origin) {
+        return page('Open Veil again', 'The form couldn’t verify its origin. Open Veil in this tab and try again.',
+          '<a class="button primary" href="/">Back to Veil</a>', 403);
+      }
       if (pathname === authPaths.signOutPath) {
         if (hash) removeSession.run(hash);
         return redirect(`${cookieName}=; ${cookieAttributes}; Max-Age=0`);
@@ -133,26 +136,29 @@ export function railwayHandler({ db, origin, ownerKey }) {
   };
 }
 
-function publicOrigin(env) {
-  const value = env.VEIL_PUBLIC_ORIGIN || (env.RAILWAY_PUBLIC_DOMAIN && `https://${env.RAILWAY_PUBLIC_DOMAIN}`);
-  if (!value) throw new Error('Set VEIL_PUBLIC_ORIGIN or configure a Railway public domain');
-  const url = new URL(value);
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('The public origin must be an HTTPS origin');
-  }
-  return url.origin;
+export function publicOrigins(env) {
+  const primary = env.VEIL_PUBLIC_ORIGIN || (env.RAILWAY_PUBLIC_DOMAIN && `https://${env.RAILWAY_PUBLIC_DOMAIN}`);
+  if (!primary) throw new Error('Set VEIL_PUBLIC_ORIGIN or configure a Railway public domain');
+  const aliases = (env.VEIL_PUBLIC_ORIGIN_ALIASES || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+  return new Map([primary, ...aliases].map((origin) => {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('Each public origin must be an HTTPS origin');
+    }
+    return [url.host, url.origin];
+  }));
 }
 
 function serve(env) {
   process.umask(0o077);
-  const origin = publicOrigin(env);
+  const origins = publicOrigins(env);
   const ownerKey = env.VEIL_OWNER_KEY;
   if (!ownerKey || ownerKey.length < 32 || ownerKey.length > 160) throw new Error('Set VEIL_OWNER_KEY to a high-entropy owner key of 32 to 160 characters');
   const directory = env.RAILWAY_VOLUME_MOUNT_PATH || env.VEIL_DB_DIRECTORY;
   if (!directory || !statSync(directory).isDirectory()) throw new Error('Mount a persistent volume for the Veil database');
   const db = localDatabase(join(directory, 'veil.sqlite'));
   db.sqlite.exec('PRAGMA secure_delete = ON');
-  const handle = railwayHandler({ db, origin, ownerKey });
+  const handle = railwayHandler({ db, ownerKey });
   const server = createServer({ requestTimeout: 25_000 }, async (incoming, outgoing) => {
     outgoing.setHeader('Strict-Transport-Security', 'max-age=31536000');
     outgoing.setHeader('X-Content-Type-Options', 'nosniff');
@@ -162,8 +168,20 @@ function serve(env) {
         return;
       }
       const method = incoming.method;
+      const host = incoming.headers.host?.toLowerCase();
+      const healthCheck = host === 'healthcheck.railway.app' && method === 'GET' && incoming.url === '/healthz';
+      const origin = healthCheck ? 'https://healthcheck.railway.app' : origins.get(host);
+      if (!origin) {
+        outgoing.writeHead(421, { 'Cache-Control': 'no-store' }).end('This host is not configured for Veil');
+        return;
+      }
+      const url = new URL(incoming.url, origin);
+      if (url.origin !== origin) {
+        outgoing.writeHead(400).end('Invalid request path');
+        return;
+      }
       const body = method === 'GET' || method === 'HEAD' ? undefined : Readable.toWeb(incoming);
-      const request = new Request(new URL(incoming.url, origin), { method, headers: incoming.headers, body, duplex: 'half' });
+      const request = new Request(url, { method, headers: incoming.headers, body, duplex: 'half' });
       const response = await handle(request);
       outgoing.writeHead(response.status, Object.fromEntries(response.headers));
       if (!response.body) { outgoing.end(); return; }
