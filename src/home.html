@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Share a private image with an encrypted link you can revoke.">
+  <meta name="theme-color" content="#101110"><title>Veil — Private image sharing</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/home.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="/" aria-label="Veil home"><span class="brand-mark">{{icon-shield}}</span>veil<span class="wordmark-dot">.</span></a>
+      <nav aria-label="Main navigation"><a class="nav-link current" href="/" aria-current="page">Create link</a><a class="nav-link" href="#your-links">Your links</a></nav>
+      <a class="account" id="account" href="/signin-with-chatgpt?return_to=%2F" target="_top">{{icon-user}}<span id="account-label">Sign in</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="workspace">
+      <section class="hero" aria-labelledby="headline">
+        <div class="hero-content">
+          <div class="eyebrow"><span class="gold-line"></span> PRIVATE IMAGE SHARING</div>
+          <h1 id="headline">Share privately.<br><em>Stay in control.</em></h1>
+          <p>Turn a photo into a private link. Share it on WhatsApp and revoke access whenever you need to.</p>
+        </div>
+        <div class="hero-end">
+          <span>{{icon-lock}} Encrypted in your browser</span>
+          <span>{{icon-clock}} Links that expire</span>
+          <span>{{icon-eye}} Watermarked views</span>
+        </div>
+      </section>
+      <section class="composer" aria-labelledby="create-title">
+        <div class="composer-heading"><span class="tool-icon">{{icon-link}}</span><div><h2 id="create-title">Create a private link</h2><p>Share one image at a time.</p></div></div>
+        <form id="share-form">
+          <div class="drop-zone" id="drop-zone">
+            <input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a JPEG, PNG or WebP image" required>
+            <div id="empty-file" class="drop-content"><span class="upload-icon">{{icon-upload}}</span><strong><span>Click to upload</span> or drag and drop</strong><small>JPG, PNG or WebP · up to 15 MB</small></div>
+            <div id="selected-file" class="drop-content selected-file" hidden><img id="source-preview" alt="Selected image preview"><div><strong id="file-name"></strong><small>Click to replace image</small></div></div>
+          </div>
+          <div class="fields">
+            <label for="expiry">Link expires<span class="select-wrap"><select id="expiry"><option value="3600">In 1 hour</option><option value="86400" selected>In 24 hours</option><option value="604800">In 7 days</option><option value="2592000">In 30 days</option></select>{{icon-chevron}}</span></label>
+            <label for="mark">Watermark <span class="optional">Optional name</span><input id="mark" type="text" maxlength="32" placeholder="e.g. For Asha" autocomplete="off"></label>
+          </div>
+          <div class="lock-settings">
+            <label class="switch-row" for="lock-extra"><span class="switch-text">{{icon-key}} Add a passphrase</span><span class="switch"><input id="lock-extra" type="checkbox" role="switch" aria-controls="pass-row"><span></span></span></label>
+            <div id="pass-row" hidden><input id="passphrase" type="password" minlength="10" maxlength="96" autocomplete="new-password" aria-label="Passphrase, at least 10 characters" placeholder="At least 10 characters"><small>Send the passphrase separately from the link.</small></div>
+          </div>
+          <p class="notice error" id="create-error" role="alert" hidden></p>
+          <button class="button primary create-button" id="create-button" type="submit">{{icon-link}} <span id="create-label">Create private link</span></button>
+        </form>
+        <section class="result" id="result" aria-labelledby="result-title" hidden>
+          <div class="result-heading"><span class="result-mark">{{icon-check}}</span><div><h3 id="result-title" tabindex="-1">Your link is ready</h3><p id="result-expires"></p></div></div>
+          <label class="sr-only" for="link-output">Your private link</label><input id="link-output" type="text" readonly>
+          <div class="result-actions"><button class="button primary" id="copy-result" type="button">{{icon-copy}} Copy link</button><a class="button secondary" id="whatsapp-result" target="_blank" rel="noopener noreferrer">{{icon-message}} WhatsApp</a></div>
+          <p class="status-line" id="share-feedback" role="status"></p>
+        </section>
+      </section>
+    </div>
+    <section id="your-links" class="links-section" aria-labelledby="links-title">
+      <div class="section-title"><div><h2 id="links-title">Your links</h2><p>Manage access to the images you’ve shared.</p></div><span class="link-count" id="link-count"><i></i> 0 active</span></div>
+      <div class="link-list" id="link-list" aria-live="polite">
+        <div class="empty-list" id="empty-list"><span class="empty-icon">{{icon-link}}</span><div><strong id="empty-title">No links yet</strong><p id="empty-description">Links you create will appear here.</p></div></div>
+      </div>
+      <p class="notice error" id="list-error" role="alert" hidden></p>
+    </section>
+    <details class="privacy-note"><summary>{{icon-info}} <span>What link privacy can do</span>{{icon-chevron}}</summary><p>Veil encrypts a watermarked copy in your browser and uploads only the encrypted image. The link stops serving the image as soon as you revoke it or it expires. The normal viewer clears an open image after its next access check. Anyone who gets a working link and its passphrase, if set, can view it. A website cannot stop screenshots, photos of the screen, or technical copying. Revoking a link cannot erase copies someone already made.</p></details>
+  </main>
+  <footer class="wrap site-footer"><span>veil<span class="wordmark-dot">.</span></span><a href="#your-links">Manage your links</a></footer>
+  <dialog id="revoke-dialog" aria-labelledby="revoke-title" aria-describedby="revoke-text">
+    <div class="dialog-inner"><span class="tool-icon">{{icon-trash}}</span><h2 id="revoke-title">Revoke and delete?</h2><p id="revoke-text">This permanently disables the link and deletes the encrypted image from the active vault.</p><p class="notice error" id="revoke-error" role="alert" hidden></p><div class="dialog-buttons"><button class="button secondary" id="cancel-revoke" type="button" autofocus>Cancel</button><button class="button danger" id="confirm-revoke" type="button">Revoke &amp; delete</button></div></div>
+  </dialog>
+  <template id="link-template">
+    <article class="link-row"><span class="empty-icon">{{icon-image}}</span><div class="link-info"><strong>Private image</strong><p><span data-created></span><span data-protected hidden> · Passphrase</span></p></div><span class="link-expiry" data-expiry></span><div class="row-buttons"><button class="button secondary small" type="button" data-copy>{{icon-copy}} Copy</button><button class="button secondary small revoke-button" type="button" data-revoke>{{icon-trash}} <span>Revoke &amp; delete</span></button></div></article>
+  </template>
+</body>
+</html>

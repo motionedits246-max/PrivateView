@@ -1,0 +1,5 @@
+dist/
+.sites/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

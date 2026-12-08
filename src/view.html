@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An image was shared privately with you through Veil.">
+  <meta property="og:title" content="A private image on Veil"><meta property="og:description" content="Open this link to see if your private image is still available."><meta property="og:type" content="website">
+  <meta name="theme-color" content="#101110"><title>Private image — Veil</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/view.js"></script>
+</head>
+<body class="view-page">
+  <header class="site-header"><div class="wrap header-inner"><a class="wordmark" href="/" aria-label="Veil home"><span class="brand-mark">{{icon-shield}}</span>veil<span class="wordmark-dot">.</span></a><span class="viewer-tag">{{icon-lock}} Private viewer</span></div></header>
+  <main class="wrap viewer-main">
+    <section class="view-card" id="view-card" aria-labelledby="view-title">
+      <span class="viewer-icon">{{icon-lock}}</span>
+      <h1 id="view-title" tabindex="-1">A private image</h1>
+      <p id="view-description">Open the image to see if it’s still available.</p>
+      <form id="view-form" hidden>
+        <label id="viewer-pass-row" for="viewer-pass" hidden>Passphrase<input id="viewer-pass" type="password" maxlength="96" autocomplete="off" placeholder="Enter the shared passphrase"></label>
+        <p class="notice error" id="view-error" role="alert" hidden></p>
+        <button class="button primary" type="submit" id="open-image">{{icon-eye}} <span>Open image</span></button>
+      </form>
+      <noscript>This private viewer requires JavaScript to decrypt the image.</noscript>
+    </section>
+    <section class="viewer-frame" id="viewer-frame" aria-label="Your private image" hidden>
+      <div class="frame-top"><span>{{icon-lock}} Private image</span><span id="viewer-expires"></span></div>
+      <div id="image-wall" class="image-wall"><canvas id="view-canvas" role="img" aria-label="Watermarked private image" draggable="false"></canvas><p id="viewer-paused" hidden>Return to this tab to view the image.</p></div>
+    </section>
+  </main>
+</body>
+</html>

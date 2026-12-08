@@ -1,0 +1,10 @@
+{
+  "name": "veil-private-image",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test scripts/worker.test.mjs"
+  }
+}
